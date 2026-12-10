@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
 const { PrismaClient } = require('@prisma/client');
+const { convertPatientIds } = require('./prisma/convert-patient-ids');
 
 const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/users');
@@ -65,8 +66,14 @@ app.get('/api/health', (req, res) => {
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`Server running on port ${PORT}`);
+  // Convert patientId to sequential integers if needed (idempotent migration)
+  try {
+    await convertPatientIds();
+  } catch (err) {
+    console.error('Patient ID conversion failed:', err.message);
+  }
 });
 
 module.exports = { app, prisma };

@@ -68,7 +68,7 @@ model Reception {
 
 model Patient {
   id            String    @id @default(cuid())
-  patientId     Int       @unique @default(1) @map("patient_id")
+  patientId     Int       @unique @default(autoincrement()) @map("patient_id")
   fullName      String
   age           Int?
   phone         String
