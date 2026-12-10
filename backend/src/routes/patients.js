@@ -29,7 +29,7 @@ router.get('/', [
     const limit = req.query.limit || 20;
     const skip = (page - 1) * limit;
 
-    const where = {};
+    const where = { isDeleted: false };
 
     // Doctor can only see their own patients
     if (req.user.role === 'DOCTOR') {
@@ -45,8 +45,12 @@ router.get('/', [
       where.OR = [
         { fullName: { contains: searchTerm } },
         { phone: { contains: searchTerm } },
-        { patientId: { contains: searchTerm } }
       ];
+      // patientId is Int - only search by ID if term is numeric
+      const numericId = parseInt(searchTerm, 10);
+      if (!isNaN(numericId) && String(numericId) === searchTerm.trim()) {
+        where.OR.push({ patientId: numericId });
+      }
     }
 
     const [patients, total] = await Promise.all([
@@ -80,15 +84,13 @@ router.get('/', [
 router.post('/', requireRole('ADMIN', 'RECEPTION'), [
   body('fullName').notEmpty().trim(),
   body('phone').notEmpty(),
-  body('dateOfBirth').optional({ values: 'falsy' }).isISO8601(),
   body('age').optional({ values: 'falsy' }).isInt({ min: 0, max: 150 }),
-  body('address').optional().isString(),
   body('mainComplaint').optional().isString(),
   body('medicalNotes').optional().isString(),
   validate
 ], async (req, res, next) => {
   try {
-    const { fullName, phone, dateOfBirth, age, address, mainComplaint, medicalNotes } = req.body;
+    const { fullName, phone, age, mainComplaint, medicalNotes } = req.body;
 
     // Check if patient already exists by phone
     const existing = await req.prisma.patient.findFirst({
@@ -99,25 +101,11 @@ router.post('/', requireRole('ADMIN', 'RECEPTION'), [
       throw new AppError('Patient with this phone number already exists', 400);
     }
 
-    // Calculate age from dateOfBirth if provided
-    let calculatedAge = age;
-    if (dateOfBirth && !age) {
-      const birth = new Date(dateOfBirth);
-      const today = new Date();
-      calculatedAge = today.getFullYear() - birth.getFullYear();
-      const monthDiff = today.getMonth() - birth.getMonth();
-      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-        calculatedAge--;
-      }
-    }
-
     const patient = await req.prisma.patient.create({
       data: {
         fullName,
         phone,
-        dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
-        age: calculatedAge,
-        address,
+        age: age || null,
         mainComplaint,
         medicalNotes,
         registeredBy: req.user.id
@@ -130,7 +118,7 @@ router.post('/', requireRole('ADMIN', 'RECEPTION'), [
         action: 'CREATE_PATIENT',
         entity: 'Patient',
         entityId: patient.id,
-        newData: JSON.stringify({ fullName, phone, patientId: patient.patientId }),
+        newData: JSON.stringify({ fullName, phone, patientId: String(patient.patientId) }),
         ipAddress: req.ip,
         userAgent: req.get('User-Agent')
       }
@@ -195,15 +183,13 @@ router.get('/:id', async (req, res, next) => {
 router.put('/:id', requireRole('ADMIN', 'RECEPTION'), [
   body('fullName').optional().notEmpty().trim(),
   body('phone').optional().notEmpty(),
-  body('dateOfBirth').optional({ values: 'falsy' }).isISO8601(),
   body('age').optional({ values: 'falsy' }).isInt({ min: 0, max: 150 }),
-  body('address').optional().isString(),
   body('mainComplaint').optional().isString(),
   body('medicalNotes').optional().isString(),
   validate
 ], async (req, res, next) => {
   try {
-    const { fullName, phone, dateOfBirth, age, address, mainComplaint, medicalNotes } = req.body;
+    const { fullName, phone, age, mainComplaint, medicalNotes } = req.body;
     const patientId = req.params.id;
 
     const patient = await req.prisma.patient.findUnique({ where: { id: patientId } });
@@ -221,25 +207,12 @@ router.put('/:id', requireRole('ADMIN', 'RECEPTION'), [
       }
     }
 
-    let calculatedAge = age;
-    if (dateOfBirth && !age) {
-      const birth = new Date(dateOfBirth);
-      const today = new Date();
-      calculatedAge = today.getFullYear() - birth.getFullYear();
-      const monthDiff = today.getMonth() - birth.getMonth();
-      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-        calculatedAge--;
-      }
-    }
-
     const updated = await req.prisma.patient.update({
       where: { id: patientId },
       data: {
         fullName,
         phone,
-        dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
-        age: calculatedAge,
-        address,
+        age: age || null,
         mainComplaint,
         medicalNotes
       }
@@ -250,7 +223,7 @@ router.put('/:id', requireRole('ADMIN', 'RECEPTION'), [
         userId: req.user.id,
         action: 'UPDATE_PATIENT',
         entity: 'Patient',
-        entityId: patientId,
+        entityId: patient.id,
         oldData: JSON.stringify({ fullName: patient.fullName, phone: patient.phone }),
         newData: JSON.stringify({ fullName, phone }),
         ipAddress: req.ip,
@@ -267,9 +240,30 @@ router.put('/:id', requireRole('ADMIN', 'RECEPTION'), [
 // Delete patient (ADMIN only - soft delete)
 router.delete('/:id', requireRole('ADMIN'), async (req, res, next) => {
   try {
-    // In a real system, we'd soft delete or archive
-    // For now, we'll just return an error since patients have visit history
-    throw new AppError('Cannot delete patient with visit history. Archive instead.', 400);
+    // Soft delete patient by setting isDeleted flag
+    const patient = await req.prisma.patient.findUnique({ where: { id: req.params.id } });
+    if (!patient) {
+      throw new AppError('Patient not found', 404);
+    }
+
+    await req.prisma.patient.update({
+      where: { id: req.params.id },
+      data: { isDeleted: true }
+    });
+
+    await req.prisma.auditLog.create({
+      data: {
+        userId: req.user.id,
+        action: 'DELETE_PATIENT',
+        entity: 'Patient',
+        entityId: patient.id,
+        newData: JSON.stringify({ id: patient.id, isDeleted: true }),
+        ipAddress: req.ip,
+        userAgent: req.get('User-Agent')
+      }
+    });
+
+    res.status(204).end();
   } catch (error) {
     next(error);
   }

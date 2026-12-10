@@ -68,18 +68,17 @@ model Reception {
 
 model Patient {
   id            String    @id @default(cuid())
-  patientId     String    @unique @default(cuid())
+  patientId     Int       @unique @default(1) @map("patient_id")
   fullName      String
-  dateOfBirth   DateTime?
   age           Int?
   phone         String
-  address       String?
   mainComplaint String?
   medicalNotes  String?
   registeredBy  String
   registeredAt  DateTime  @default(now())
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  isDeleted    Boolean   @default(false)
 
   visits           Visit[]
   payments         Payment[]

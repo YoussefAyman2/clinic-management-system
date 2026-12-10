@@ -15,8 +15,6 @@ import {
   Trash2,
   Phone,
   Calendar,
-  MapPin,
-  FileText,
 } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -148,39 +146,20 @@ export default function Patients() {
                 </TableHeader>
                 <TableBody>
                   {patients.map((patient) => (
-                    <TableRow key={patient.id}>
+                    <TableRow key={patient.patientId}>
                       <TableCell className="font-mono text-sm">{patient.patientId}</TableCell>
                       <TableCell>
-                        <div>
-                          <p className="font-medium text-secondary-900">{patient.fullName}</p>
-                          {patient.address && (
-                            <p className="text-sm text-secondary-500 flex items-center gap-1">
-                              <MapPin className="w-3 h-3" />
-                              {patient.address}
-                            </p>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <Phone className="w-4 h-4 text-secondary-400" />
-                          {patient.phone}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        {patient.age ? (
-                          <>
-                            {patient.age} {patient.dateOfBirth && (
-                              <span className="text-secondary-400 mx-1">•</span>
-                            )}
-                          </>
-                        ) : '-'}
-                        {patient.dateOfBirth && (
-                          <span className="text-sm text-secondary-500">
-                            {formatDate(patient.dateOfBirth)}
-                          </span>
-                        )}
-                      </TableCell>
+                      <p className="font-medium text-secondary-900">{patient.fullName}</p>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        <Phone className="w-4 h-4 text-secondary-400" />
+                        {patient.phone}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {patient.age || '-'}
+                    </TableCell>
                       <TableCell>
                         <span className="font-medium">{patient._count?.visits || 0}</span>
                       </TableCell>

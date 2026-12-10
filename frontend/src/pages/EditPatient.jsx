@@ -7,17 +7,14 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import api from '../services/api';
 import toast from 'react-hot-toast';
-import { Users, Calendar, Phone, MapPin, Stethoscope, FileText, ArrowLeft, Save } from 'lucide-react';
+import { Users, Calendar, Phone, Stethoscope, FileText, ArrowLeft, Save } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
-import Select from '../components/ui/Select';
 
 const patientSchema = z.object({
   fullName: z.string().min(1, { message: 'Full name is required' }),
   phone: z.string().min(1, { message: 'Phone is required' }),
-  dateOfBirth: z.string().optional(),
   age: z.number().min(0).max(150).optional().nullable(),
-  address: z.string().optional(),
   mainComplaint: z.string().optional(),
   medicalNotes: z.string().optional(),
 });
@@ -34,18 +31,14 @@ export default function EditPatient() {
   const {
     register,
     handleSubmit,
-    watch,
     setValue,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(patientSchema),
     defaultValues: {
-      dateOfBirth: '',
       age: null,
     },
   });
-
-  const dateOfBirth = watch('dateOfBirth');
 
   useEffect(() => {
     fetchPatient();
@@ -58,9 +51,7 @@ export default function EditPatient() {
       const p = response.data;
       setValue('fullName', p.fullName);
       setValue('phone', p.phone);
-      setValue('dateOfBirth', p.dateOfBirth ? p.dateOfBirth.slice(0, 10) : '');
       setValue('age', p.age);
-      setValue('address', p.address || '');
       setValue('mainComplaint', p.mainComplaint || '');
       setValue('medicalNotes', p.medicalNotes || '');
     } catch (error) {
@@ -70,29 +61,6 @@ export default function EditPatient() {
       setLoading(false);
     }
   };
-
-  // Auto-calculate age from dateOfBirth
-  const calculateAge = (dob) => {
-    if (!dob) return null;
-    const birth = new Date(dob);
-    const today = new Date();
-    let age = today.getFullYear() - birth.getFullYear();
-    const monthDiff = today.getMonth() - birth.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-      age--;
-    }
-    return age;
-  };
-
-  // Update age when dateOfBirth changes
-  useState(() => {
-    const subscription = watch((value, { name }) => {
-      if (name === 'dateOfBirth' && value.dateOfBirth) {
-        setValue('age', calculateAge(value.dateOfBirth));
-      }
-    });
-    return () => subscription.unsubscribe();
-  }, [watch, setValue]);
 
   const onSubmit = async (data) => {
     if (!isAdmin && !isReception) {
@@ -104,7 +72,6 @@ export default function EditPatient() {
     try {
       const payload = {
         ...data,
-        dateOfBirth: data.dateOfBirth || null,
         age: data.age || null,
       };
       await api.put(`/patients/${patientId}`, payload);
@@ -160,13 +127,6 @@ export default function EditPatient() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
                 <Input
-                  label={t('dateOfBirth')}
-                  type="date"
-                  leftIcon={<Calendar className="w-5 h-5 text-secondary-400" />}
-                  error={errors.dateOfBirth?.message}
-                  {...register('dateOfBirth')}
-                />
-                <Input
                   label={t('age')}
                   type="number"
                   min={0}
@@ -176,13 +136,6 @@ export default function EditPatient() {
                   {...register('age', { valueAsNumber: true })}
                 />
               </div>
-              <Input
-                label={t('address')}
-                placeholder={t('address')}
-                leftIcon={<MapPin className="w-5 h-5 text-secondary-400" />}
-                className="mt-4"
-                {...register('address')}
-              />
             </div>
 
             {/* Medical Information */}

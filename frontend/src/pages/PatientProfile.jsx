@@ -8,7 +8,6 @@ import {
   Users,
   Phone,
   Calendar,
-  MapPin,
   Stethoscope,
   FileText,
   CreditCard,
@@ -210,17 +209,6 @@ export default function PatientProfile() {
                   <div>
                     <p className="text-sm text-secondary-500">{t('age')}</p>
                     <p className="font-medium text-secondary-900">{patient.age || '-'}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-secondary-500">{t('dateOfBirth')}</p>
-                    <p className="font-medium text-secondary-900">{patient.dateOfBirth ? formatDate(patient.dateOfBirth) : '-'}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-secondary-500">{t('address')}</p>
-                    <p className="font-medium text-secondary-900 flex items-center gap-1">
-                      <MapPin className="w-4 h-4 text-secondary-400" />
-                      {patient.address || '-'}
-                    </p>
                   </div>
                 </div>
               </div>

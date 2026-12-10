@@ -159,7 +159,6 @@ router.post('/import', requireRole('ADMIN'), async (req, res, next) => {
           await tx.patient.create({
             data: {
               ...p,
-              dateOfBirth: p.dateOfBirth ? new Date(p.dateOfBirth) : null,
               registeredAt: new Date(p.registeredAt),
               createdAt: new Date(p.createdAt),
               updatedAt: new Date(p.updatedAt)
