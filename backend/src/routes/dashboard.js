@@ -71,7 +71,7 @@ router.get('/admin', requireRole('ADMIN'), async (req, res, next) => {
         WHERE "isActive" = true
         AND (
           "quantity" <= "minStockLevel"
-          OR "expirationDate" <= ${new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()}
+          OR "expirationDate" <= ${new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()}::timestamp
         )
         LIMIT 10
       `,
