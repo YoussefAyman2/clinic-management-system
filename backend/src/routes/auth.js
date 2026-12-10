@@ -117,6 +117,40 @@ router.get('/me', async (req, res, next) => {
   }
 });
 
+// Seed admin user (one-time, no auth required - for initial setup only)
+router.post('/seed-admin', async (req, res, next) => {
+  try {
+    const adminEmail = 'admin@clinic.com';
+    const adminPassword = 'admin123';
+
+    const existingAdmin = await req.prisma.user.findUnique({
+      where: { email: adminEmail }
+    });
+
+    if (existingAdmin) {
+      return res.json({ message: 'Admin user already exists', email: adminEmail });
+    }
+
+    const passwordHash = await bcrypt.hash(adminPassword, 12);
+
+    const admin = await req.prisma.user.create({
+      data: {
+        email: adminEmail,
+        passwordHash,
+        fullName: 'Youssef Ayman (System Administrator)',
+        role: 'ADMIN',
+        phone: '+201228216674',
+        isActive: true
+      }
+    });
+
+    console.log('✅ Admin user created via seed endpoint:', admin.email);
+    res.json({ message: 'Admin user created successfully', email: adminEmail, password: adminPassword });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Change password
 router.post('/change-password', authMiddleware, [
   body('currentPassword').notEmpty(),
