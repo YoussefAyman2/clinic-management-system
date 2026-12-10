@@ -25,15 +25,6 @@ import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../components/ui/Table';
 
-const statCards = [
-  { key: 'totalPatients', icon: Users, color: 'bg-blue-500', iconBg: 'bg-blue-100' },
-  { key: 'todaysVisits', icon: Calendar, color: 'bg-green-500', iconBg: 'bg-green-100' },
-  { key: 'totalRevenue', icon: DollarSign, color: 'bg-purple-500', iconBg: 'bg-purple-100' },
-  { key: 'outstandingBalances', icon: CreditCard, color: 'bg-orange-500', iconBg: 'bg-orange-100' },
-  { key: 'totalExpenses', icon: CreditCard, color: 'bg-red-500', iconBg: 'bg-red-100' },
-  { key: 'netProfit', icon: TrendingUp, color: 'bg-emerald-500', iconBg: 'bg-emerald-100' },
-];
-
 export default function Dashboard() {
   const { user, isAdmin, isReception, isDoctor, preferences } = useAuth();
   const { isRTL, t } = useLanguage();
@@ -151,23 +142,6 @@ export default function Dashboard() {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        {statCards.map((card) => (
-          <div key={card.key} className="stat-card">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="stat-label">{getStatLabel(card.key)}</p>
-                <p className="stat-value">
-                  {card.key === 'totalRevenue' || card.key === 'outstandingBalances' || card.key === 'totalExpenses' || card.key === 'netProfit'
-                    ? formatCurrency(stats[card.key])
-                    : stats[card.key] || 0}
-                </p>
-              </div>
-              <div className={`${card.iconBg} p-3 rounded-xl`}>
-                <card.icon className={`w-6 h-6 ${card.color.replace('bg', 'text')}`} />
-              </div>
-            </div>
-          </div>
-        ))}
         {/* Today's Visit Count */}
         <div className="stat-card">
           <div className="flex items-center justify-between">
