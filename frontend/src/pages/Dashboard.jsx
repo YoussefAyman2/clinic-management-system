@@ -43,12 +43,13 @@ export default function Dashboard() {
   const [doctorPerformance, setDoctorPerformance] = useState([]);
   const [inventoryAlerts, setInventoryAlerts] = useState([]);
   const [todaysVisits, setTodaysVisits] = useState([]);
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     fetchDashboardData();
-  }, [user?.role]);
+  }, [user?.role, selectedDate]);
 
   const fetchDashboardData = async () => {
     try {
@@ -57,7 +58,8 @@ export default function Dashboard() {
       if (isReception) endpoint = '/dashboard/reception';
       if (isDoctor) endpoint = '/dashboard/doctor';
 
-      const response = await api.get(endpoint);
+      const params = endpoint === '/dashboard/admin' ? `?date=${selectedDate}` : '';
+      const response = await api.get(endpoint + params);
       setStats(response.data.stats || {});
       setRecentActivity(response.data.recentActivities || []);
       setDoctorPerformance(response.data.doctorPerformance || []);
@@ -69,6 +71,14 @@ export default function Dashboard() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleDateChange = (e) => {
+    setSelectedDate(e.target.value);
+  };
+
+  const handleToday = () => {
+    setSelectedDate(new Date().toISOString().split('T')[0]);
   };
 
   const formatCurrency = (amount) => {
@@ -123,6 +133,22 @@ export default function Dashboard() {
 
   const renderAdminDashboard = () => (
     <div className="space-y-6">
+      {/* Date Filter */}
+      <div className="flex items-center gap-4 border-b border-secondary-200 pb-4">
+        <div className="flex items-center gap-2">
+          <label className="text-sm font-medium text-secondary-600">{t('selectDate')}</label>
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={handleDateChange}
+            className="px-2 py-1.5 rounded-lg border border-secondary-200 bg-white text-sm"
+          />
+          <Button variant="outline" size="sm" onClick={handleToday}>
+            {t('today')}
+          </Button>
+        </div>
+      </div>
+
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         {statCards.map((card) => (
@@ -142,6 +168,79 @@ export default function Dashboard() {
             </div>
           </div>
         ))}
+        {/* Today's Visit Count */}
+        <div className="stat-card">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="stat-label">{t('todaysVisitCount')}</p>
+              <p className="stat-value">{stats.todaysVisitsCount || 0}</p>
+            </div>
+            <div className="bg-blue-100 p-3 rounded-xl">
+              <Calendar className="w-6 h-6 text-blue-500" />
+            </div>
+          </div>
+        </div>
+        {/* Today's Paid Amount */}
+        <div className="stat-card">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="stat-label">{t('todaysPaidAmount')}</p>
+              <p className="stat-value">{formatCurrency(stats.todaysPaidAmount || 0)}</p>
+            </div>
+            <div className="bg-green-100 p-3 rounded-xl">
+              <DollarSign className="w-6 h-6 text-green-500" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Visit Status Breakdown */}
+      <div className="card">
+        <div className="card-header flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-secondary-900">{t('visitStatus')}</h3>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/visits')}>
+            {t('viewReports')}
+            <ArrowRight className="w-4 h-4" />
+          </Button>
+        </div>
+        <div className="card-body">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 bg-secondary-50 rounded-lg">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-sm text-secondary-600">{t('arrived')}</p>
+                <Badge variant="warning">{t('pending')}</Badge>
+              </div>
+              <p className="text-2xl font-bold text-secondary-900">{stats.visitStatusBreakdown?.arrived || 0}</p>
+            </div>
+            <div className="p-4 bg-secondary-50 rounded-lg">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-sm text-secondary-600">{t('noShow')}</p>
+                <Badge variant="danger">{t('noShow')}</Badge>
+              </div>
+              <p className="text-2xl font-bold text-secondary-900">{stats.visitStatusBreakdown?.noShow || 0}</p>
+            </div>
+            <div className="p-4 bg-secondary-50 rounded-lg">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-sm text-secondary-600">{t('inProgress')}</p>
+                <Badge variant="info">{t('inProgress')}</Badge>
+              </div>
+              <p className="text-2xl font-bold text-secondary-900">{stats.visitStatusBreakdown?.inProgress || 0}</p>
+            </div>
+            <div className="p-4 bg-secondary-50 rounded-lg">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-sm text-secondary-600">{t('completed')}</p>
+                <Badge variant="success">{t('completed')}</Badge>
+              </div>
+              <p className="text-2xl font-bold text-secondary-900">{stats.visitStatusBreakdown?.completed || 0}</p>
+            </div>
+          </div>
+          {stats.visitStatusBreakdown?.total && (
+            <div className="mt-4 border-t border-secondary-200 pt-4">
+              <p className="text-sm text-secondary-500">{t('totalVisits')}</p>
+              <p className="text-lg font-medium text-secondary-900">{stats.visitStatusBreakdown.total}</p>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Charts Row */}

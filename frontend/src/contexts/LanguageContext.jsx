@@ -122,6 +122,13 @@ const translations = {
     personalFinance: 'Personal Finance',
     myVisits: 'My Visits',
     myPatients: 'My Patients',
+    selectDate: 'Select Date',
+    today: 'Today',
+    todaysVisitCount: "Today's Visit Count",
+    todaysPaidAmount: "Today's Paid Amount",
+    arrived: 'Arrived',
+    noShow: 'No Show',
+    totalVisits: 'Total Visits',
 
     // Patients
     patientManagement: 'Patient Management',
@@ -460,6 +467,15 @@ const translations = {
     personalFinance: 'المالية الشخصية',
     myVisits: 'زياراتي',
     myPatients: 'مرضاي',
+
+    // Dashboard filter
+    selectDate: 'اختر التاريخ',
+    today: 'اليوم',
+    todaysVisitCount: 'عدد زيارات اليوم',
+    todaysPaidAmount: 'إجمالي المدفوع اليوم',
+    arrived: 'وصل',
+    noShow: 'مجاش',
+    totalVisits: 'إجمالي الزيارات',
 
     // Patients
     patientManagement: 'إدارة المرضى',
