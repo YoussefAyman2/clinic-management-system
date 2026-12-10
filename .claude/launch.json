@@ -1,0 +1,20 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "clinic-frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "5174"],
+      "port": 5174,
+      "url": "http://localhost:5174",
+      "cwd": "F:\\Environment\\clinic-management-system\\frontend"
+    },
+    {
+      "name": "clinic-backend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 3000,
+      "cwd": "F:\\Environment\\clinic-management-system\\backend"
+    }
+  ]
+}

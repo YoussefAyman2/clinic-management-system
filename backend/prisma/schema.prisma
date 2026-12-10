@@ -1,0 +1,361 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String
+  role          String    @default("RECEPTION")
+  fullName      String
+  phone         String?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  doctor        Doctor?
+  reception     Reception?
+  createdUsers  User[]    @relation("CreatedUsers")
+  createdBy     User?     @relation("CreatedUsers", fields: [createdById], references: [id])
+  createdById   String?
+  auditLogs     AuditLog[]
+  preferences   UserPreference?
+  notifications Notification[]
+
+  @@index([email])
+  @@index([role])
+}
+
+model Doctor {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialization  String
+  licenseNumber   String    @unique
+  commissionRate  Float     @default(0)
+  hireDate        DateTime  @default(now())
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  visits              Visit[]
+  commissionHistory   DoctorCommissionHistory[]
+  commissionTrans     DoctorCommissionTransaction[]
+
+  @@index([userId])
+  @@index([isActive])
+}
+
+model Reception {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shift     String?
+  hireDate  DateTime @default(now())
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  visits Visit[]
+
+  @@index([userId])
+}
+
+model Patient {
+  id            String    @id @default(cuid())
+  patientId     String    @unique @default(cuid())
+  fullName      String
+  dateOfBirth   DateTime?
+  age           Int?
+  phone         String
+  address       String?
+  mainComplaint String?
+  medicalNotes  String?
+  registeredBy  String
+  registeredAt  DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  visits           Visit[]
+  payments         Payment[]
+  visitConsumables VisitConsumable[] @relation("PatientVisitConsumables")
+
+  @@index([patientId])
+  @@index([phone])
+  @@index([fullName])
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  name        String
+  nameAr      String?
+  description String?
+  descriptionAr String?
+  price       Float
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  visitServices   VisitService[]
+  visitConsumables VisitConsumable[]
+
+  @@index([isActive])
+}
+
+model Visit {
+  id              String      @id @default(cuid())
+  visitId         String      @unique @default(cuid())
+  patientId       String
+  patient         Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId        String
+  doctor          Doctor      @relation(fields: [doctorId], references: [id])
+  receptionId     String?
+  reception       Reception?  @relation(fields: [receptionId], references: [id])
+  visitDate       DateTime    @default(now())
+  complaint       String
+  clinicalNotes   String?
+  status          String      @default("PENDING")
+  discount        Float       @default(0)
+  totalAmount     Float       @default(0)
+  paidAmount      Float       @default(0)
+  remainingBalance Float      @default(0)
+  commissionRate  Float       @default(0)
+  commissionAmount Float      @default(0)
+  consumableCost  Float       @default(0)
+  netProfit       Float       @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  services         VisitService[]
+  consumables      VisitConsumable[]
+  payments         Payment[]
+  commissionHistory DoctorCommissionHistory?
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@index([receptionId])
+  @@index([visitDate])
+  @@index([status])
+}
+
+model VisitService {
+  id          String  @id @default(cuid())
+  visitId     String
+  visit       Visit   @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  serviceId   String
+  service     Service @relation(fields: [serviceId], references: [id])
+  quantity    Int     @default(1)
+  unitPrice   Float
+  totalPrice  Float
+  createdAt   DateTime @default(now())
+
+  @@index([visitId])
+  @@index([serviceId])
+}
+
+model InventoryItem {
+  id               String   @id @default(cuid())
+  name             String
+  nameAr           String?
+  sku              String   @unique
+  description      String?
+  descriptionAr    String?
+  quantity         Int      @default(0)
+  unit             String
+  unitCost         Float
+  minStockLevel    Int      @default(10)
+  expirationDate   DateTime?
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  movements      InventoryMovement[]
+  visitConsumables VisitConsumable[]
+
+  @@index([sku])
+  @@index([isActive])
+  @@index([quantity])
+}
+
+model InventoryMovement {
+  id              String                @id @default(cuid())
+  itemId          String
+  item            InventoryItem         @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  type            String
+  quantity        Int
+  unitCost        Float
+  totalCost       Float
+  reference       String?
+  referenceId     String?
+  notes           String?
+  performedBy     String
+  performedAt     DateTime              @default(now())
+
+  @@index([itemId])
+  @@index([type])
+  @@index([performedAt])
+}
+
+model VisitConsumable {
+  id              String         @id @default(cuid())
+  visitId         String
+  visit           Visit          @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  patientId       String
+  patient         Patient        @relation("PatientVisitConsumables", fields: [patientId], references: [id], onDelete: Cascade)
+  itemId          String
+  item            InventoryItem  @relation(fields: [itemId], references: [id])
+  serviceId       String?
+  service         Service?       @relation(fields: [serviceId], references: [id])
+  quantity        Int
+  unitCost        Float
+  totalCost       Float
+  recordedBy      String
+  recordedAt      DateTime       @default(now())
+
+  @@index([visitId])
+  @@index([itemId])
+  @@index([patientId])
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  paymentId     String        @unique @default(cuid())
+  patientId     String
+  patient       Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  visitId       String?
+  visit         Visit?        @relation(fields: [visitId], references: [id])
+  amount        Float
+  method        String
+  status        String        @default("PAID")
+  notes         String?
+  receivedBy    String
+  receivedAt    DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+
+  @@index([patientId])
+  @@index([visitId])
+  @@index([receivedAt])
+}
+
+model DoctorCommissionHistory {
+  id              String   @id @default(cuid())
+  doctorId        String
+  doctor          Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  visitId         String   @unique
+  visit           Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  commissionRate  Float
+  revenue         Float
+  consumableCost  Float
+  discount        Float
+  netProfit       Float
+  commissionAmount Float
+  calculatedAt    DateTime @default(now())
+
+  @@index([doctorId])
+  @@index([calculatedAt])
+}
+
+model DoctorCommissionTransaction {
+  id              String   @id @default(cuid())
+  doctorId        String
+  doctor          Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  amount          Float
+  type            String   // PAYMENT, ADJUSTMENT
+  reference       String?
+  notes           String?
+  processedBy     String
+  processedAt     DateTime @default(now())
+
+  @@index([doctorId])
+  @@index([processedAt])
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  name        String
+  nameAr      String?
+  category    String
+  amount      Float
+  date        DateTime
+  description String?
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@index([date])
+  @@index([createdBy])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  oldData   String?
+  newData   String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([entity])
+  @@index([entityId])
+  @@index([createdAt])
+}
+
+model UserPreference {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  language          String   @default("en")
+  timezone          String   @default("Africa/Cairo")
+  dateFormat        String   @default("DD/MM/YYYY")
+  currency          String   @default("EGP")
+  notifications     Boolean  @default(true)
+  emailNotifications Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // VISIT_ASSIGNED, VISIT_STATUS, PAYMENT_RECEIVED, etc.
+  title     String
+  titleAr   String?
+  message   String?
+  messageAr String?
+  read      Boolean  @default(false)
+  entity    String?
+  entityId  String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([read])
+  @@index([createdAt])
+}
+
+model ClinicSetting {
+  id            String   @id @default("default")
+  name          String
+  nameAr        String?
+  address       String?
+  addressAr     String?
+  phone         String?
+  email         String?
+  taxNumber     String?
+  licenseNumber String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
