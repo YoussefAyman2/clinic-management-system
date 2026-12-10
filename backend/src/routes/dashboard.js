@@ -16,6 +16,11 @@ const validate = (req, res, next) => {
 // Admin dashboard
 router.get('/admin', requireRole('ADMIN'), async (req, res, next) => {
   try {
+    const selectedDate = req.query.date ? new Date(req.query.date) : new Date();
+    selectedDate.setHours(0, 0, 0, 0);
+    const nextDay = new Date(selectedDate);
+    nextDay.setDate(nextDay.getDate() + 1);
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
@@ -24,6 +29,9 @@ router.get('/admin', requireRole('ADMIN'), async (req, res, next) => {
     const [
       totalPatients,
       todaysVisits,
+      todaysVisitsCount,
+      todaysPaidAmount,
+      visitStatusBreakdown,
       totalRevenue,
       outstandingBalances,
       totalExpenses,
@@ -35,6 +43,21 @@ router.get('/admin', requireRole('ADMIN'), async (req, res, next) => {
       req.prisma.patient.count(),
       req.prisma.visit.count({
         where: { visitDate: { gte: today, lt: tomorrow } }
+      }),
+      req.prisma.visit.count({
+        where: { visitDate: { gte: selectedDate, lt: nextDay } }
+      }),
+      req.prisma.payment.aggregate({
+        where: {
+          status: 'PAID',
+          receivedAt: { gte: selectedDate, lt: nextDay }
+        },
+        _sum: { amount: true }
+      }),
+      req.prisma.visit.groupBy({
+        by: ['status'],
+        where: { visitDate: { gte: selectedDate, lt: nextDay } },
+        _count: { status: true }
       }),
       req.prisma.visit.aggregate({
         where: { status: 'COMPLETED' },
@@ -93,10 +116,26 @@ router.get('/admin', requireRole('ADMIN'), async (req, res, next) => {
     }
     const calculatedNetProfit = Number(profitData.revenue) - Number(profitData.consumable_costs) - Number(profitData.commissions) - Number(profitData.expenses) - Number(profitData.inventory_purchases);
 
+    // Build visit status breakdown
+    const statusMap = { PENDING: 0, NO_SHOW: 0, IN_PROGRESS: 0, COMPLETED: 0 };
+    visitStatusBreakdown.forEach((row) => {
+      statusMap[row.status] = row._count.status;
+    });
+    const totalStatusVisits = Object.values(statusMap).reduce((a, b) => a + b, 0);
+
     res.json({
       stats: {
         totalPatients,
         todaysVisits,
+        todaysVisitsCount,
+        todaysPaidAmount: todaysPaidAmount._sum.amount || 0,
+        visitStatusBreakdown: {
+          arrived: statusMap.PENDING,
+          noShow: statusMap.NO_SHOW,
+          inProgress: statusMap.IN_PROGRESS,
+          completed: statusMap.COMPLETED,
+          total: totalStatusVisits
+        },
         totalRevenue: revenue,
         outstandingBalances: outstanding,
         totalExpenses: expenses,
